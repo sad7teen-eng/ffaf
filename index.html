@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#09090b">
+<title>Muscu Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#09090b;--surface:#111113;--surface2:#18181b;--surface3:#1f1f23;
+  --border:#27272a;--border2:#3f3f46;
+  --accent:#a78bfa;--accent-dim:rgba(167,139,250,.12);--accent-glow:rgba(167,139,250,.08);
+  --text:#fafafa;--text2:#a1a1aa;--text3:#52525b;
+  --success:#6ee7b7;--danger:#fca5a5;
+  --r:12px;--r-lg:16px;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{padding-bottom:env(safe-area-inset-bottom,20px)}
+
+/* Header */
+.header{position:sticky;top:0;z-index:100;padding:20px 24px 16px;background:rgba(9,9,11,.8);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.header h1{font-size:24px;font-weight:700;letter-spacing:-.5px;color:var(--text)}
+.header p{font-size:13px;color:var(--text3);font-weight:400;margin-top:2px;letter-spacing:.2px}
+
+/* Home grid */
+.home-grid{padding:8px 20px 40px;display:flex;flex-direction:column;gap:6px}
+.muscle-row{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;transition:background .15s,border-color .15s}
+.muscle-row:active{background:var(--surface2);border-color:var(--border2)}
+.muscle-row-left{display:flex;align-items:center;gap:14px}
+.muscle-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:.7}
+.muscle-name{font-size:15px;font-weight:600;letter-spacing:-.2px}
+.muscle-arrow{color:var(--text3);font-size:14px;font-weight:300}
+
+/* Category page */
+.page{display:none;padding:0 20px 40px}
+.page.active{display:block}
+.back-row{display:flex;align-items:center;gap:10px;padding:8px 0 20px;cursor:pointer}
+.back-row svg{color:var(--text2)}
+.back-label{font-size:13px;color:var(--text2);font-weight:500}
+.cat-title{font-size:20px;font-weight:700;letter-spacing:-.4px;margin-bottom:20px}
+
+/* Exercise card */
+.exo-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);margin-bottom:12px;overflow:hidden}
+.exo-top{display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer}
+.exo-thumb{width:48px;height:48px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;position:relative}
+.exo-thumb img{width:100%;height:100%;object-fit:cover}
+.exo-thumb svg{color:var(--text3)}
+.exo-thumb input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.exo-center{flex:1;min-width:0}
+.exo-title-input{background:none;border:none;color:var(--text);font-family:var(--font);font-size:15px;font-weight:600;width:100%;outline:none;padding:0;letter-spacing:-.2px}
+.exo-subtitle{font-size:12px;color:var(--text3);margin-top:2px;font-weight:400}
+.exo-weight-badge{padding:5px 12px;border-radius:8px;background:var(--accent-dim);color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap;letter-spacing:-.2px}
+
+/* Expand */
+.exo-body{display:none;padding:0 18px 18px}
+.exo-body.open{display:block}
+.divider{height:1px;background:var(--border);margin-bottom:18px}
+
+/* Weight inputs */
+.weight-section{margin-bottom:16px}
+.weight-label{font-size:12px;color:var(--text3);font-weight:500;margin-bottom:8px;text-transform:uppercase;letter-spacing:.8px}
+.weight-row{display:flex;align-items:center;gap:10px}
+.weight-input{flex:1;padding:14px 16px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font);font-size:18px;font-weight:600;outline:none;text-align:center;transition:border-color .2s;letter-spacing:-.3px}
+.weight-input:focus{border-color:var(--accent)}
+.weight-unit{font-size:14px;color:var(--text3);font-weight:500}
+
+.failure-section{margin-bottom:18px;padding:14px 16px;border-radius:var(--r);background:rgba(250,204,21,.04);border:1px solid rgba(250,204,21,.1)}
+.failure-label{font-size:11px;color:#fbbf24;font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.8px}
+.failure-row{display:flex;align-items:center;gap:10px}
+.failure-input{flex:1;padding:12px 14px;border-radius:10px;border:1px solid rgba(250,204,21,.15);background:rgba(250,204,21,.06);color:#fde68a;font-family:var(--font);font-size:18px;font-weight:600;outline:none;text-align:center;letter-spacing:-.3px}
+.failure-input:focus{border-color:rgba(250,204,21,.35)}
+
+.save-btn{width:100%;padding:14px;border-radius:var(--r);border:none;background:var(--accent);color:#09090b;font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer;letter-spacing:-.2px;transition:opacity .15s}
+.save-btn:active{opacity:.85}
+
+/* Chart */
+.chart-wrap{margin-top:16px;padding:16px;background:var(--surface2);border-radius:var(--r);position:relative;height:200px}
+.chart-wrap canvas{width:100%!important;height:100%!important}
+.no-data-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;font-weight:400}
+
+/* Reset */
+.reset-zone{padding:32px 20px;display:flex;justify-content:center}
+.reset-btn{padding:10px 20px;border-radius:var(--r);border:1px solid var(--border);background:transparent;color:var(--text3);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;letter-spacing:.2px;transition:all .2s}
+.reset-btn:active{border-color:var(--danger);color:var(--danger)}
+
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:200;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:28px 24px;max-width:300px;width:90%;text-align:center}
+.modal p{font-size:15px;font-weight:500;margin-bottom:20px;line-height:1.5}
+.modal-btns{display:flex;gap:10px}
+.modal-btns button{flex:1;padding:12px;border-radius:var(--r);font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer;border:none}
+.mbtn-cancel{background:var(--surface2);color:var(--text2)}
+.mbtn-danger{background:#ef4444;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Muscu Tracker</h1>
+  <p>Suivi de progression</p>
+</div>
+
+<!-- Home -->
+<div id="page-home" class="page active">
+  <div class="home-grid" id="home-grid"></div>
+  <div class="reset-zone">
+    <button class="reset-btn" onclick="showReset()">Reinitialiser les donnees</button>
+  </div>
+</div>
+
+<!-- Category -->
+<div id="page-cat" class="page">
+  <div class="back-row" onclick="goHome()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <span class="back-label">Retour</span>
+  </div>
+  <div class="cat-title" id="cat-title"></div>
+  <div id="exo-list"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <p>Supprimer toutes les donnees de progression ?</p>
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="hideReset()">Annuler</button>
+      <button class="mbtn-danger" onclick="resetAll()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MUSCLES=[
+  {id:'epaules',name:'Epaules'},
+  {id:'biceps',name:'Biceps'},
+  {id:'triceps',name:'Triceps'},
+  {id:'pectoraux',name:'Pectoraux'},
+  {id:'abdos',name:'Abdominaux'},
+  {id:'dos',name:'Dos'},
+  {id:'jambes',name:'Jambes'},
+];
+const SETS=4,REPS=12,EXOS=3;
+
+/* Storage */
+function db(){try{return JSON.parse(localStorage.getItem('mt'))||{}}catch{return{}}}
+function save(d){localStorage.setItem('mt',JSON.stringify(d))}
+function exoName(m,i){return db()[`n_${m}_${i}`]||`Exercice ${i+1}`}
+function setName(m,i,v){const d=db();d[`n_${m}_${i}`]=v;save(d)}
+function exoPhoto(m,i){return db()[`p_${m}_${i}`]||null}
+function setPhoto(m,i,v){const d=db();d[`p_${m}_${i}`]=v;save(d)}
+function hist(m,i){return db()[`h_${m}_${i}`]||[]}
+function addHist(m,i,entry){const d=db(),k=`h_${m}_${i}`;if(!d[k])d[k]=[];d[k].push(entry);save(d)}
+function lastEntry(m,i){const h=hist(m,i);return h.length?h[h.length-1]:null}
+
+/* Home */
+function renderHome(){
+  const g=document.getElementById('home-grid');
+  g.innerHTML='';
+  MUSCLES.forEach(m=>{
+    const row=document.createElement('div');
+    row.className='muscle-row';
+    row.onclick=()=>openCat(m.id);
+    row.innerHTML=`<div class="muscle-row-left"><div class="muscle-dot"></div><div class="muscle-name">${m.name}</div></div><span class="muscle-arrow">&#8250;</span>`;
+    g.appendChild(row);
+  });
+}
+
+/* Nav */
+function goHome(){
+  document.getElementById('page-home').classList.add('active');
+  document.getElementById('page-cat').classList.remove('active');
+  charts.forEach(c=>c.destroy());charts=[];
+}
+let charts=[];
+
+function openCat(mid){
+  charts.forEach(c=>c.destroy());charts=[];
+  const muscle=MUSCLES.find(m=>m.id===mid);
+  document.getElementById('page-home').classList.remove('active');
+  document.getElementById('page-cat').classList.add('active');
+  document.getElementById('cat-title').textContent=muscle.name;
+  const list=document.getElementById('exo-list');
+  list.innerHTML='';
+
+  for(let i=0;i<EXOS;i++){
+    const name=exoName(mid,i);
+    const photo=exoPhoto(mid,i);
+    const last=lastEntry(mid,i);
+    const badge=last?last.weight+'kg':'--';
+
+    const card=document.createElement('div');
+    card.className='exo-card';
+    card.innerHTML=`
+      <div class="exo-top" onclick="toggle(this)">
+        <div class="exo-thumb">
+          ${photo?`<img src="${photo}">`:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`}
+          <input type="file" accept="image/*" onchange="doPhoto(event,'${mid}',${i})" onclick="event.stopPropagation()">
+        </div>
+        <div class="exo-center">
+          <input class="exo-title-input" value="${esc(name)}" onclick="event.stopPropagation()" onchange="setName('${mid}',${i},this.value)">
+          <div class="exo-subtitle">${SETS} series &middot; ${REPS} reps</div>
+        </div>
+        <div class="exo-weight-badge">${badge}</div>
+      </div>
+      <div class="exo-body" id="body-${mid}-${i}">
+        <div class="divider"></div>
+        <div class="weight-section">
+          <div class="weight-label">Poids — 4 series x ${REPS} reps</div>
+          <div class="weight-row">
+            <input class="weight-input" type="number" inputmode="decimal" placeholder="0" id="w-${mid}-${i}" value="${last?last.weight:''}">
+            <span class="weight-unit">kg</span>
+          </div>
+        </div>
+        <div class="failure-section">
+          <div class="failure-label">Serie echec</div>
+          <div class="failure-row">
+            <input class="failure-input" type="number" inputmode="decimal" placeholder="0" id="f-${mid}-${i}" value="${last?last.failure:''}">
+            <span class="weight-unit" style="color:#fbbf24">kg</span>
+          </div>
+        </div>
+        <button class="save-btn" onclick="doSave('${mid}',${i})">Enregistrer</button>
+        <div class="chart-wrap">
+          <canvas id="c-${mid}-${i}"></canvas>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  }
+}
+
+function toggle(el){
+  const body=el.nextElementSibling;
+  const open=body.classList.toggle('open');
+  if(open){
+    const id=body.querySelector('canvas').id.replace('c-','');
+    const[m,i]=id.split('-');
+    renderChart(m,+i);
+  }
+}
+
+function doPhoto(e,m,i){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement('canvas');
+      const mx=200;let w=img.width,h=img.height;
+      if(w>h){h=h*(mx/w);w=mx}else{w=w*(mx/h);h=mx}
+      c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+      const url=c.toDataURL('image/jpeg',.7);
+      setPhoto(m,i,url);
+      const thumb=e.target.closest('.exo-thumb');
+      let im=thumb.querySelector('img');
+      if(!im){thumb.querySelector('svg')?.remove();im=document.createElement('img');thumb.insertBefore(im,thumb.firstChild)}
+      im.src=url;
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function doSave(m,i){
+  const w=parseFloat(document.getElementById(`w-${m}-${i}`).value)||0;
+  const f=parseFloat(document.getElementById(`f-${m}-${i}`).value)||0;
+  addHist(m,i,{date:new Date().toISOString().slice(0,10),weight:w,failure:f});
+  renderChart(m,i);
+  const card=document.getElementById(`body-${m}-${i}`).closest('.exo-card');
+  card.querySelector('.exo-weight-badge').textContent=w+'kg';
+  const btn=card.querySelector('.save-btn');
+  btn.textContent='Enregistre';btn.style.background='var(--success)';btn.style.color='#09090b';
+  setTimeout(()=>{btn.textContent='Enregistrer';btn.style.background='var(--accent)';btn.style.color='#09090b'},1000);
+}
+
+function renderChart(m,i){
+  const canvas=document.getElementById(`c-${m}-${i}`);
+  const old=charts.find(c=>c.canvas===canvas);
+  if(old){old.destroy();charts=charts.filter(c=>c!==old)}
+  const h=hist(m,i);
+  if(!h.length){
+    canvas.parentElement.querySelector('.no-data-msg')?.remove();
+    const nd=document.createElement('div');nd.className='no-data-msg';nd.textContent='Aucune donnee';
+    canvas.parentElement.appendChild(nd);return;
+  }
+  canvas.parentElement.querySelector('.no-data-msg')?.remove();
+  const labels=h.map(e=>e.date.slice(5));
+  const wData=h.map(e=>e.weight);
+  const fData=h.map(e=>e.failure);
+
+  const chart=new Chart(canvas,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Poids (kg)',data:wData,borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,.1)',tension:.35,fill:true,pointRadius:4,pointBackgroundColor:'#a78bfa',borderWidth:2},
+        {label:'Echec (kg)',data:fData,borderColor:'#fbbf24',backgroundColor:'transparent',tension:.35,pointRadius:3,pointBackgroundColor:'#fbbf24',borderWidth:1.5,borderDash:[4,4]}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#71717a',font:{family:'Inter',size:11,weight:'500'},boxWidth:12,padding:16}}},
+      scales:{
+        x:{ticks:{color:'#3f3f46',font:{family:'Inter',size:10}},grid:{color:'rgba(255,255,255,.03)'}},
+        y:{ticks:{color:'#3f3f46',font:{family:'Inter',size:10}},grid:{color:'rgba(255,255,255,.03)'}}
+      }
+    }
+  });
+  charts.push(chart);
+}
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function showReset(){document.getElementById('modal').classList.add('show')}
+function hideReset(){document.getElementById('modal').classList.remove('show')}
+function resetAll(){localStorage.removeItem('mt');hideReset();goHome()}
+
+renderHome();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
